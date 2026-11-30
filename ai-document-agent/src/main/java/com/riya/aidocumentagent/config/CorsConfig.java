@@ -20,7 +20,7 @@ public class CorsConfig {
                 registry.addMapping("/api/**")
                         .allowedOrigins(
                                 "http://localhost:5173",
-                                "https://ai-document-agent-ui.vercel.app/"
+                                "https://ai-document-agent-ui.vercel.app"
                         )
                         .allowedMethods(
                                 "GET",
