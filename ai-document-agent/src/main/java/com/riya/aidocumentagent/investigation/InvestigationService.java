@@ -24,6 +24,7 @@ public class InvestigationService {
     private final FallbackInvestigationReasoningService fallbackReasoningService;
     private final AuditLogService auditLogService;
     private final DocumentAuthorizationService documentAuthorizationService;
+    private final EvidenceSafetyService evidenceSafetyService;
 
     public InvestigationService(
             InvestigationRepository investigationRepository,
@@ -35,7 +36,8 @@ public class InvestigationService {
             InvestigationReasoningService reasoningService,
             FallbackInvestigationReasoningService fallbackReasoningService,
             AuditLogService auditLogService,
-            DocumentAuthorizationService documentAuthorizationService) {
+            DocumentAuthorizationService documentAuthorizationService,
+            EvidenceSafetyService evidenceSafetyService) {
 
         this.investigationRepository = investigationRepository;
         this.evidenceRepository = evidenceRepository;
@@ -46,6 +48,7 @@ public class InvestigationService {
         this.fallbackReasoningService = fallbackReasoningService;
         this.auditLogService = auditLogService;
         this.documentAuthorizationService = documentAuthorizationService;
+        this.evidenceSafetyService = evidenceSafetyService;
     }
 
     public InvestigationResponse investigate(
@@ -77,11 +80,25 @@ public class InvestigationService {
                         authorizedDocumentIds
                 );
         
+        int retrievedEvidenceCount = retrievedEvidence.size();
+
+        retrievedEvidence =
+                evidenceSafetyService.filterSafeEvidence(
+                        retrievedEvidence
+                );
+
+        int rejectedEvidenceCount =
+                retrievedEvidenceCount - retrievedEvidence.size();
+        
         auditLogService.log(
                 saved,
                 "EVIDENCE_RETRIEVED",
-                "Retrieved " + retrievedEvidence.size()
-                        + " relevant evidence chunk(s)."
+                "Retrieved " + retrievedEvidenceCount
+                        + " evidence chunk(s) from "
+                        + authorizedDocumentIds.size()
+                        + " authorized document(s). "
+                        + "Rejected " + rejectedEvidenceCount
+                        + " unsafe evidence chunk(s)."
         );
 
         boolean sufficient =
